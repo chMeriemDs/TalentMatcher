@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.env
+venv/
+env/
+
+# Node / React
+node_modules/
+dist/
+.env.local
+
+# Base de données
+*.sqlite3
+db.sqlite3
+
+# Clés API (IMPORTANT)
+.env
+.env.*
+secrets.py
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# Logs
+*.log
