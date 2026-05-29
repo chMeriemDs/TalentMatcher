@@ -21,39 +21,42 @@
 
 TalentMatcher est une application web full-stack qui permet aux recruteurs RH de :
 
-- **Importer** des candidats depuis plusieurs sources (GitHub, PDF, OCR, LinkedIn)
-- **Analyser** automatiquement les CVs grâce au NLP (SpaCy)
-- **Scorer** les candidats via un moteur IA (RAG + Groq LLM)
-- **Rechercher** des profils par compétences, niveau, expérience
+- **Importer** des candidats depuis plusieurs sources (GitHub, PDF, OCR image)
+- **Analyser** automatiquement les CVs grâce au NLP (Groq LLM + Groq Vision)
+- **Scorer** les candidats via un moteur IA unifié (100 points : compétences, expérience, école, langues, soft skills)
+- **Rechercher** des profils en langage naturel via un pipeline RAG (FAISS + Sentence-BERT + Groq)
 - **Matcher** les candidats aux offres d'emploi automatiquement
+- **Évaluer** les candidats avec notation 1-5 étoiles et commentaires RH
+- **Analyser** les performances du moteur RAG avec des métriques MRR, NDCG, Précision et Rappel
 
 ---
 
 ## 🏗️ Architecture
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                     FRONTEND (React)                     │
-│         Vite + TypeScript + TailwindCSS (racine)         │
-│         Login | Dashboard | Candidats | Import | IA      │
-└─────────────────────┬───────────────────────────────────┘
-                      │ HTTP/REST (Axios)
-                      │
-┌─────────────────────▼───────────────────────────────────┐
-│                  BACKEND (Django REST)                   │
-│                                                          │
-│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐  │
-│  │ accounts │  │candidates│  │ ingestion│  │scoring │  │
-│  │ Auth JWT │  │  CRUD    │  │PDF/OCR   │  │RAG+LLM │  │
-│  └──────────┘  └──────────┘  └──────────┘  └────────┘  │
-└──────────┬──────────────────────────┬───────────────────┘
-           │                          │
-┌──────────▼──────────┐   ┌──────────▼──────────┐
-│   SQLite (Auth)     │   │  MongoDB (Données)   │
-│   - Users           │   │  - Candidates        │
-│   - Sessions        │   │  - Jobs              │
-│   - Social Auth     │   │  - CVs importés      │
-└─────────────────────┘   └─────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│                        FRONTEND (React)                          │
+│           Vite + TypeScript + TailwindCSS + shadcn/ui            │
+│  Login | Dashboard | Candidats | Import | IA | Offres | Rapports │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │ HTTP/REST (Axios)
+                           │
+┌──────────────────────────▼──────────────────────────────────────┐
+│                     BACKEND (Django REST)                        │
+│                                                                  │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌────────┐  ┌────┐  │
+│  │ accounts │  │candidates│  │ ingestion│  │scoring │  │jobs│  │
+│  │ Auth JWT │  │  CRUD +  │  │PDF/OCR/  │  │RAG+LLM │  │CRUD│  │
+│  │ OAuth2   │  │  Scoring │  │  GitHub  │  │Metrics │  │    │  │
+│  └──────────┘  └──────────┘  └──────────┘  └────────┘  └────┘  │
+└──────────┬───────────────────────────────┬──────────────────────┘
+           │                               │
+┌──────────▼──────────┐      ┌────────────▼────────────┐
+│   SQLite (Auth)     │      │    MongoDB (Données)     │
+│   - Users           │      │    - Candidates          │
+│   - Sessions        │      │    - Jobs                │
+│   - Social Auth     │      │    - Évaluations         │
+└─────────────────────┘      └─────────────────────────┘
 ```
 
 ---
@@ -67,6 +70,7 @@ TalentMatcher est une application web full-stack qui permet aux recruteurs RH de
 | TypeScript | 5+ | Typage statique |
 | Vite | 5+ | Build tool |
 | TailwindCSS | 3+ | Styling |
+| shadcn/ui | latest | Composants UI |
 | Axios | 1+ | Appels API |
 | React Router | 6+ | Navigation |
 
@@ -77,110 +81,169 @@ TalentMatcher est une application web full-stack qui permet aux recruteurs RH de
 | Django | 5.0.6 | Framework web |
 | Django REST Framework | 3.15.2 | APIs REST |
 | SimpleJWT | 5.3.1 | Authentification JWT |
-| social-auth-app-django | latest | OAuth Google/LinkedIn |
+| social-auth-app-django | latest | OAuth Google |
 | MongoEngine | 0.28.2 | ODM MongoDB |
 | PyMongo | 4.7.2 | Driver MongoDB |
 
 ### IA & NLP
 | Technologie | Usage |
 |---|---|
-| SpaCy | Extraction d'entités NLP |
+| Groq API (llama-3.3-70b) | LLM pour scoring, NLP et matching |
+| Groq Vision | OCR et extraction depuis images |
 | PDFMiner | Extraction texte depuis PDF |
-| Pytesseract | OCR (image → texte) |
-| Sentence-Transformers | Embeddings vectoriels |
-| Groq API | LLM pour scoring et matching |
+| Sentence-Transformers (paraphrase-multilingual-MiniLM-L12-v2) | Embeddings vectoriels multilingues |
+| FAISS | Index vectoriel pour recherche sémantique |
 
 ### Base de données
 | Base | Usage |
 |---|---|
 | SQLite | Authentification, sessions |
-| MongoDB | Candidats, CVs, offres d'emploi |
+| MongoDB | Candidats, offres d'emploi, évaluations |
 
 ### Authentification
 | Méthode | Usage |
 |---|---|
 | JWT (SimpleJWT) | Login/Register classique |
 | Google OAuth2 | Connexion via compte Google |
-| LinkedIn OpenID Connect | Connexion via compte LinkedIn |
 
 ---
 
 ## ✨ Fonctionnalités
 
-### ✅ Implémentées
-- [x] Inscription et connexion (email/mot de passe)
-- [x] Connexion via Google OAuth2
-- [x] Connexion via LinkedIn OpenID Connect
-- [x] Gestion des tokens JWT (access + refresh)
-- [x] Import candidats depuis GitHub (scraping + CSV)
+### ✅ Complètes
 
-### 🔄 En cours
-- [ ] CRUD Candidats (liste, détail, suppression)
-- [ ] Import CV PDF (PDFMiner + NLP)
-- [ ] Import CV OCR (Tesseract + NLP)
-- [ ] Recherche IA (RAG + Groq)
-- [ ] Dashboard statistiques
-- [ ] Offres d'emploi (Jobs)
+#### 🔐 Authentification
+- [x] Inscription et connexion (email/mot de passe) avec JWT
+- [x] Connexion via Google OAuth2
+- [x] Logout avec blacklist token
+- [x] Page Paramètres connectée au backend (profil, mot de passe, notifications, 2FA UI)
+
+#### 👥 Candidats
+- [x] Liste avec filtres (niveau, source, score)
+- [x] Suppression avec confirmation
+- [x] Profil candidat complet (score, compétences, langues, soft skills)
+- [x] Import CV PDF (PDFMiner + Groq NLP)
+- [x] Import CV image/OCR (Groq Vision)
+- [x] Import depuis GitHub (scraping API GitHub)
+
+#### 📊 Scoring
+- [x] Formule unifiée 100 points : Compétences/40 + Expérience/25 + École/15 + Langues/10 + SoftSkills/10
+- [x] Décomposition détaillée par critère
+- [x] Page Configuration du Scoring (pondérations ×1 à ×5)
+- [x] Affichage niveaux de langue (Débutant 33% / Professionnel 67% / Natif 100%)
+
+#### 🤖 Recherche IA — RAG
+- [x] Pipeline complet : LLM → MongoDB → FAISS → Groq scoring
+- [x] Embeddings Sentence-BERT multilingues
+- [x] Recherche sémantique FAISS
+- [x] Pondérations RH injectées dans le prompt LLM
+- [x] Sélecteur de profil de poste dans l'interface
+
+#### 📈 Métriques RAG
+- [x] MRR (Mean Reciprocal Rank)
+- [x] NDCG@10 (Normalized DCG)
+- [x] Précision@5 et Rappel@5
+- [x] 6 requêtes de test automatiques depuis MongoDB
+- [x] Radar chart + Bar chart par requête
+
+#### 💼 Offres d'emploi
+- [x] CRUD complet (créer, modifier, supprimer)
+- [x] Pondérations par offre
+- [x] Matching RAG automatique par offre
+- [x] Activation / clôture d'offre
+
+#### 📋 Évaluations
+- [x] Liste des candidats réels MongoDB
+- [x] Notation 1-5 étoiles
+- [x] Commentaires RH sauvegardés en MongoDB
+- [x] Liste évaluations avec modifier / supprimer
+
+#### 📊 Rapports
+- [x] KPI (total candidats, score moyen, sources, niveaux)
+- [x] Graphiques (barres, camembert, barres horizontales)
+- [x] Export PDF via impression navigateur
+
+### 🔄 Reste à faire
+
+| Fonctionnalité | Priorité |
+|---|---|
+| Métriques page — corriger imports `Metrics.tsx` | 🔴 Immédiat |
+| Photo profil depuis OCR (OpenCV Haar) | 🟡 Moyen |
+| Chatbot RH conversationnel | 🟡 Moyen |
+| Sauvegarde pondérations Scoring en base | 🟡 Moyen |
+| OCR qualité — améliorer extraction texte | 🟠 Amélioration |
 
 ---
 
 ## 📁 Structure du projet
 
 ```
-TalentMatcher/                       ← Racine du projet
+TalentMatcher/                         ← Racine du projet
 │
-├── src/                             # Application React (Frontend)
+├── src/                               # Application React (Frontend)
 │   ├── app/
 │   │   ├── contexts/
-│   │   │   └── AuthContext.tsx      # Gestion authentification
+│   │   │   └── AuthContext.tsx        # Gestion authentification
 │   │   ├── pages/
-│   │   │   ├── Login.tsx            # Page connexion
-│   │   │   ├── Register.tsx         # Page inscription
-│   │   │   ├── Dashboard.tsx        # Tableau de bord
-│   │   │   ├── Candidates.tsx       # Liste candidats
-│   │   │   ├── ImportCandidates.tsx # Import CV
-│   │   │   └── AISearch.tsx         # Recherche IA
-│   │   └── routes.tsx               # Routes React
+│   │   │   ├── Login.tsx              ✅ Page connexion
+│   │   │   ├── Register.tsx           ✅ Page inscription
+│   │   │   ├── Dashboard.tsx          ✅ Tableau de bord + KPI
+│   │   │   ├── Candidates.tsx         ✅ Liste + filtres + suppression
+│   │   │   ├── CandidateProfile.tsx   ✅ Profil + scores réels
+│   │   │   ├── ImportCandidates.tsx   ✅ PDF / OCR / GitHub
+│   │   │   ├── AISearch.tsx           ✅ RAG + pondérations
+│   │   │   ├── JobOffers.tsx          ✅ CRUD + matching RAG
+│   │   │   ├── Evaluations.tsx        ✅ Notation MongoDB
+│   │   │   ├── EvaluationsList.tsx    ✅ Modifier / supprimer
+│   │   │   ├── Reports.tsx            ✅ Graphiques + export PDF
+│   │   │   ├── Scoring.tsx            ✅ Configuration pondérations
+│   │   │   ├── Metrics.tsx            ⚠️  Imports à corriger
+│   │   │   └── Settings.tsx           ✅ Connectée backend
+│   │   └── routes.tsx                 # Routes React
 │   └── api/
-│       └── axios.ts                 # Config Axios
+│       └── axios.ts                   # Config Axios
 │
-├── package.json                     # Dépendances Frontend
-├── vite.config.ts                   # Config Vite
-├── tailwind.config.ts               # Config TailwindCSS
-├── tsconfig.json                    # Config TypeScript
+├── package.json                       # Dépendances Frontend
+├── vite.config.ts                     # Config Vite
+├── tailwind.config.ts                 # Config TailwindCSS
+├── tsconfig.json                      # Config TypeScript
 │
-└── backend/                         # Application Django (Backend)
+└── backend/                           # Application Django (Backend)
     ├── apps/
-    │   ├── accounts/                # Auth & Users
-    │   │   ├── models.py            # User custom
+    │   ├── accounts/                  # Auth & Users
+    │   │   ├── models.py
     │   │   ├── serializers.py
-    │   │   ├── views.py             # login, register, logout
+    │   │   ├── views.py               # login, register, logout, profile
     │   │   ├── urls.py
-    │   │   └── pipeline.py          # Social auth pipeline
+    │   │   └── pipeline.py            # Social auth pipeline
     │   │
-    │   ├── candidates/              # Gestion candidats
-    │   │   ├── models.py            # Candidate (MongoDB)
+    │   ├── candidates/                # Gestion candidats
+    │   │   ├── models.py              # Candidate (MongoDB)
     │   │   ├── serializers.py
     │   │   ├── views.py
-    │   │   ├── import_csv.py        # Import CSV → MongoDB
+    │   │   ├── scoring.py             # Formule unifiée 100 pts
+    │   │   ├── import_csv.py          # Import CSV → MongoDB
     │   │   └── urls.py
     │   │
-    │   ├── ingestion/               # Import CV
-    │   │   ├── pdf_extractor.py     # PDFMiner
-    │   │   ├── ocr_extractor.py     # Tesseract
-    │   │   └── nlp_pipeline.py      # SpaCy
+    │   ├── ingestion/                 # Import CV
+    │   │   ├── pdf_extractor.py       # PDFMiner
+    │   │   ├── ocr_extractor.py       # Groq Vision
+    │   │   ├── nlp_pipeline.py        # Groq NLP
+    │   │   └── github_scraper.py      # GitHub API
     │   │
-    │   └── scoring/                 # IA & RAG
-    │       ├── embeddings.py        # Sentence-BERT
-    │       ├── rag_engine.py        # RAG pipeline
-    │       └── llm_client.py        # Groq API
+    │   ├── scoring/                   # IA & RAG
+    │   │   ├── rag_engine.py          # FAISS + BERT + Groq
+    │   │   ├── metrics_engine.py      # MRR / NDCG
+    │   │   └── metrics_views.py
+    │   │
+    │   └── jobs/                      # Offres d'emploi
     │
     ├── config/
     │   ├── settings.py
     │   └── urls.py
     ├── manage.py
     ├── requirements.txt
-    └── .env
+    └── .env                           # ⚠️ Ne pas committer (gitignore)
 ```
 
 ---
@@ -213,7 +276,6 @@ Frontend disponible sur → http://localhost:5173
 ### 3. Démarrer le Backend
 
 ```bash
-# Aller dans le dossier backend
 cd backend
 
 # Créer l'environnement virtuel
@@ -245,11 +307,10 @@ GROQ_API_KEY=gsk_xxxxxxxxxxxxxx
 GOOGLE_CLIENT_ID=xxxxxx.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=xxxxxx
 
-LINKEDIN_CLIENT_ID=xxxxxx
-LINKEDIN_CLIENT_SECRET=xxxxxx
-
 GITHUB_TOKEN=ghp_xxxxxxxxxxxxxx
 ```
+
+> ⚠️ Ne jamais committer ce fichier. Il est listé dans `.gitignore`.
 
 ### 5. Initialiser la base de données
 
@@ -291,10 +352,12 @@ venv\Scripts\activate
 python manage.py runserver
 ```
 
----
-pour réimporte dans MongoDB :
-
+**Réimporter dans MongoDB :**
+```bash
 python apps\candidates\import_csv.py
+```
+
+---
 
 ## 🔗 APIs disponibles
 
@@ -305,66 +368,93 @@ python apps\candidates\import_csv.py
 | POST | `/api/auth/login/` | Se connecter |
 | POST | `/api/auth/logout/` | Se déconnecter |
 | GET | `/api/auth/me/` | Profil utilisateur connecté |
+| PUT | `/api/auth/profile/` | Modifier le profil |
+| PUT | `/api/auth/notifications/` | Modifier les notifications |
+| PUT | `/api/auth/password/` | Changer le mot de passe |
 | GET | `/auth/login/google-oauth2/` | Connexion Google |
-| GET | `/auth/login/linkedin-openidconnect/` | Connexion LinkedIn |
 
 ### Candidats
 | Méthode | Endpoint | Description |
 |---|---|---|
-| GET | `/api/candidates/` | Liste des candidats |
-| GET | `/api/candidates/:id/` | Détail d'un candidat |
-| DELETE | `/api/candidates/:id/` | Supprimer un candidat |
-| POST | `/api/import/pdf/` | Importer un CV PDF |
-| POST | `/api/import/ocr/` | Importer via OCR |
+| GET | `/api/candidates/` | Liste des candidats (filtres disponibles) |
+| GET | `/api/candidates/stats/` | Statistiques globales |
+| GET | `/api/candidates/<id>/` | Détail d'un candidat |
+| DELETE | `/api/candidates/<id>/delete/` | Supprimer un candidat |
+| PUT | `/api/candidates/<id>/statut/` | Modifier le statut |
+| PUT | `/api/candidates/<id>/note/` | Modifier la note |
 
-### Recherche IA
+### Import CV
 | Méthode | Endpoint | Description |
 |---|---|---|
-| POST | `/api/search/` | Recherche IA par description de poste |
-| GET | `/api/dashboard/stats/` | Statistiques tableau de bord |
+| POST | `/api/import/pdf/` | Importer un CV PDF |
+| POST | `/api/import/ocr/` | Importer via OCR image |
+| POST | `/api/import/github/` | Importer depuis GitHub |
+
+### Recherche IA & Métriques
+| Méthode | Endpoint | Description |
+|---|---|---|
+| POST | `/api/search/` | Recherche RAG par description de poste |
+| GET | `/api/search/weights/` | Récupérer les pondérations RH |
+| GET | `/api/search/metrics/` | Métriques RAG (MRR, NDCG, Précision, Rappel) |
+
+### Offres d'emploi
+| Méthode | Endpoint | Description |
+|---|---|---|
+| GET | `/api/jobs/` | Liste des offres |
+| POST | `/api/jobs/create/` | Créer une offre |
+| PUT | `/api/jobs/<id>/update/` | Modifier une offre |
+| DELETE | `/api/jobs/<id>/delete/` | Supprimer une offre |
+| POST | `/api/jobs/<id>/match/` | Lancer le matching RAG |
 
 ---
 
 ## 📊 Étapes de développement
 
-### ✅ Étape 1 — Setup & Auth
+### ✅ Étape 1 — Setup & Authentification
 - Configuration Django + DRF
 - Modèle User personnalisé (email comme identifiant)
-- APIs Login/Register avec JWT
+- APIs Login/Register avec JWT + blacklist token
 - Intégration Google OAuth2
-- Intégration LinkedIn OpenID Connect
 - Connexion Frontend React ↔ Backend Django
 
-### ✅ Étape 2 — Import GitHub
-- Script de scraping GitHub (développeurs tunisiens)
-- Extraction automatique : compétences, niveau, établissement, soft skills, score global
-- Export CSV → import dans MongoDB via script Python
+### ✅ Étape 2 — Import candidats
+- Import GitHub (scraping API + CSV → MongoDB)
+- Import CV PDF via PDFMiner + Groq NLP
+- Import CV image via Groq Vision (OCR)
+- Extraction automatique : compétences, niveau, école, soft skills, langues
 
-### 🔄 Étape 3 — CRUD Candidats
+### ✅ Étape 3 — CRUD Candidats & Scoring
 - Modèle Candidate dans MongoDB (MongoEngine)
-- APIs REST : liste paginée, détail, suppression
-- Affichage dans le frontend avec filtres et tri
+- APIs REST : liste paginée avec filtres, détail, suppression
+- Formule de scoring unifiée 100 points
+- Page configuration des pondérations (×1 à ×5)
+- Affichage frontend avec filtres et tri
 
-### 🔄 Étape 4 — Import CV (Pipeline NLP)
-- Extraction texte PDF avec PDFMiner
-- OCR images avec Tesseract
-- Pipeline NLP avec SpaCy :
-  - Nettoyage et normalisation du texte
-  - Extraction entités nommées (nom, email, téléphone)
-  - Identification compétences techniques et soft skills
-  - Extraction formations, certifications, niveaux de langues
+### ✅ Étape 4 — Moteur IA (RAG + LLM)
+- Embeddings vectoriels avec Sentence-BERT multilingue
+- Index FAISS pour recherche sémantique
+- Pipeline RAG complet : LLM → MongoDB → FAISS → Groq scoring
+- Pondérations RH injectées dans le prompt
+- Sélecteur de profil de poste dans l'interface
 
-### 🔄 Étape 5 — Moteur IA (RAG + LLM)
-- Embeddings vectoriels avec Sentence-BERT
-- Moteur RAG pour recherche sémantique
-- Scoring et matching automatique via Groq API
-- Recherche par description de poste en langage naturel
+### ✅ Étape 5 — Métriques RAG
+- MRR, NDCG@10, Précision@5, Rappel@5
+- 6 requêtes de test automatiques depuis MongoDB
+- Visualisation Radar chart + Bar chart
 
-### 🔄 Étape 6 — Dashboard & Stats
-- Statistiques globales (nb candidats, score moyen, sources)
-- Graphiques par compétences, niveau, établissement
-- Gestion des offres d'emploi
-- Matching automatique candidats ↔ offres
+### ✅ Étape 6 — Offres, Évaluations & Rapports
+- CRUD offres d'emploi avec pondérations
+- Matching RAG automatique candidats ↔ offres
+- Évaluations 1-5 étoiles avec commentaires RH
+- Rapports KPI avec graphiques et export PDF
+- Page Paramètres connectée backend (profil, mot de passe, notifications)
+
+### 🔄 Étape 7 — Améliorations en cours
+- Correction imports `Metrics.tsx`
+- Photo profil depuis OCR (OpenCV Haar)
+- Chatbot RH conversationnel
+- Sauvegarde pondérations Scoring en base de données
+- Amélioration qualité OCR
 
 ---
 
@@ -377,4 +467,4 @@ python apps\candidates\import_csv.py
 
 ## 📄 Licence
 
-Ce projet est développé dans le cadre d'un projet académique.
+Ce projet est développé dans le cadre d'un projet académique de fin d'études.
