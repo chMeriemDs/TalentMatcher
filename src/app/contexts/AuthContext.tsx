@@ -12,6 +12,7 @@ interface User {
   notif_candidats_selectionnes?: boolean;
   notif_questionnaires?: boolean;
   deux_facteurs?: boolean;
+  is_admin?: boolean;
 }
 
 interface AuthContextType {

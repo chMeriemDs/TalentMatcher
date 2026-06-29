@@ -99,10 +99,7 @@ export function Dashboard() {
             <h1 className="text-2xl font-semibold text-slate-900">Tableau de Bord</h1>
             <p className="text-sm text-slate-500 mt-1">Vue d'ensemble de votre activité de recrutement</p>
           </div>
-          <button className="p-2 hover:bg-slate-100 rounded-lg relative">
-            <Bell className="w-5 h-5 text-slate-600" />
-            <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
-          </button>
+          
         </div>
       </div>
 

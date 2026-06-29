@@ -36,7 +36,7 @@ export function AuthCallback() {
       .then(user => {
         localStorage.setItem('talentmatcher_user', JSON.stringify(user));
         setUser(user);  // ← met à jour le contexte immédiatement
-        navigate('/', { replace: true });
+        navigate('/app', { replace: true });
       })
       .catch(() => {
         localStorage.removeItem('access_token');

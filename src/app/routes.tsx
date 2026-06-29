@@ -16,37 +16,44 @@ import { AuthCallback } from './pages/AuthCallback';
 import { EvaluationsList } from "./pages/EvaluationsList";
 import { Scoring } from "./pages/Scoring";
 import { Metrics } from "./pages/Metrics";
+import { AdminRoute } from "./components/AdminRoute";
+import { AdminUsers } from "./pages/AdminUsers";
+import { AdminDashboard } from "./pages/AdminDashboard";
+import { AdminReports } from "./pages/AdminReports";
+import Landing from "./pages/Landing";
+
 export const router = createBrowserRouter([
+  // Pages publiques
+  { path: "/",              element: <Landing /> },
+  { path: "/login",         Component: Login },
+  { path: "/register",      Component: Register },
+  { path: "/auth/callback", element: <AuthCallback /> },
+
+  // Pages protégées sous /app
   {
-    path: "/login",
-    Component: Login,
-  },
-  {
-    path: "/register",
-    Component: Register,
-  },
-  {
-    path: "/",
+    path: "/app",
     element: (
       <ProtectedRoute>
         <Layout />
       </ProtectedRoute>
     ),
     children: [
-      { index: true, Component: Dashboard },
-      { path: "candidats", Component: Candidates },
-      { path: "candidats/:id", Component: CandidateProfile },
-      { path: "offres", Component: JobOffers },
-      { path: "recherche", Component: AISearch },
-      { path: "evaluations", Component: Evaluations },
-      { path: "formations", Component: Evaluations },
-      { path: "rapports", Component: Reports },
-      { path: "import", Component: ImportCandidates },
-      { path: "scoring", element: <Scoring /> },
-      { path: "parametres", Component: Settings },
-      { path: "evaluations/resultats", element: <EvaluationsList /> },
-      { path: "metriques", element: <Metrics /> },
+      { index: true,                        Component: Dashboard },
+      { path: "candidats",                  Component: Candidates },
+      { path: "candidats/:id",              Component: CandidateProfile },
+      { path: "offres",                     Component: JobOffers },
+      { path: "recherche",                  Component: AISearch },
+      { path: "evaluations",                Component: Evaluations },
+      { path: "evaluations/resultats",      element: <EvaluationsList /> },
+      { path: "formations",                 Component: Evaluations },
+      { path: "rapports",                   Component: Reports },
+      { path: "import",                     Component: ImportCandidates },
+      { path: "scoring",                    element: <Scoring /> },
+      { path: "parametres",                 Component: Settings },
+      { path: "metriques",                  element: <Metrics /> },
+      { path: "admin/utilisateurs",         element: <AdminRoute><AdminUsers /></AdminRoute> },
+      { path: "admin/dashboard",            element: <AdminRoute><AdminDashboard /></AdminRoute> },
+      { path: "admin/rapports",             element: <AdminRoute><AdminReports /></AdminRoute> },
     ],
   },
-  { path: '/auth/callback', element: <AuthCallback /> },
 ]);

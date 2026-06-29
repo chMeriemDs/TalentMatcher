@@ -4,7 +4,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { Briefcase, Eye, EyeOff } from 'lucide-react';
 
 const loginWithGoogle = () => {
-  // Vide le localStorage avant de connecter avec Google
   localStorage.removeItem('access_token');
   localStorage.removeItem('refresh_token');
   localStorage.removeItem('talentmatcher_user');
@@ -24,8 +23,9 @@ export function Login() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // ✅ Si déjà connecté → /app (dashboard)
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/app" replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -36,7 +36,7 @@ export function Login() {
     try {
       const success = await login(email, password);
       if (success) {
-        navigate('/');
+        navigate('/app'); // ✅ Redirige vers /app après login réussi
       } else {
         setError('Email ou mot de passe incorrect');
       }
@@ -50,6 +50,21 @@ export function Login() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
+
+        {/* ── Bouton retour vers la landing ───────────────────────────── */}
+        <div className="mb-4">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 text-slate-400 hover:text-white text-sm transition-colors"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="M19 12H5M12 5l-7 7 7 7"/>
+            </svg>
+            Accueil
+          </Link>
+        </div>
+        {/* ─────────────────────────────────────────────────────────────── */}
+
         {/* Logo & Branding */}
         <div className="mb-8 text-center">
           <div className="flex items-center justify-center gap-3 mb-4">
@@ -72,7 +87,7 @@ export function Login() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            {/* Email Field */}
+            {/* Email */}
             <div>
               <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-2">
                 Email
@@ -88,7 +103,7 @@ export function Login() {
               />
             </div>
 
-            {/* Password Field */}
+            {/* Mot de passe */}
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label htmlFor="password" className="block text-sm font-medium text-slate-700">
@@ -118,14 +133,14 @@ export function Login() {
               </div>
             </div>
 
-            {/* Error Message */}
+            {/* Erreur */}
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
                 {error}
               </div>
             )}
 
-            {/* Submit Button */}
+            {/* Bouton submit */}
             <button
               type="submit"
               disabled={loading}
@@ -144,22 +159,17 @@ export function Login() {
 
           {/* Social Login */}
           <div className="space-y-3">
-            {/* LinkedIn */}
             <button
               type="button"
               onClick={loginWithLinkedin}
               className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
-                <path
-                  fill="#0A66C2"
-                  d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"
-                />
+                <path fill="#0A66C2" d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
               </svg>
               <span className="text-slate-700 font-medium">Continuer avec LinkedIn</span>
             </button>
 
-            {/* Google */}
             <button
               type="button"
               onClick={loginWithGoogle}
@@ -189,6 +199,7 @@ export function Login() {
             Accès réservé aux utilisateurs RH
           </p>
         </div>
+
       </div>
     </div>
   );

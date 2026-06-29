@@ -81,7 +81,7 @@ TalentMatcher est une application web full-stack qui permet aux recruteurs RH de
 | Django | 5.0.6 | Framework web |
 | Django REST Framework | 3.15.2 | APIs REST |
 | SimpleJWT | 5.3.1 | Authentification JWT |
-| social-auth-app-django | latest | OAuth Google |
+| social-auth-app-django | latest | OAuth Google + LinkedIn OpenID Connect |
 | MongoEngine | 0.28.2 | ODM MongoDB |
 | PyMongo | 4.7.2 | Driver MongoDB |
 
@@ -105,16 +105,44 @@ TalentMatcher est une application web full-stack qui permet aux recruteurs RH de
 |---|---|
 | JWT (SimpleJWT) | Login/Register classique |
 | Google OAuth2 | Connexion via compte Google |
+| LinkedIn OpenID Connect | Connexion via compte LinkedIn |
 
 ---
 
 ## ✨ Fonctionnalités
+
+### 👤 Acteurs de la plateforme
+
+#### 1. Recruteur RH (acteur principal)
+Rôle standard de la plateforme. Le Recruteur RH peut :
+- S'authentifier (email/mot de passe, Google OAuth2 ou LinkedIn OpenID Connect)
+- Importer des candidats (PDF, OCR, GitHub)
+- Consulter et filtrer la liste des candidats
+- Accéder aux profils candidats et aux scores IA
+- Lancer des recherches sémantiques via le moteur RAG
+- Gérer les offres d'emploi et lancer le matching automatique
+- Évaluer les candidats (notation 1-5 étoiles + commentaires)
+- Consulter les métriques RAG (MRR, NDCG, Précision, Rappel)
+- Exporter ses propres rapports (PDF/impression navigateur)
+- Gérer ses paramètres personnels (profil, mot de passe, notifications)
+
+#### 2. Administrateur (acteur de supervision)
+Le rôle `Admin` hérite de toutes les capacités du Recruteur RH, et dispose en plus des droits de supervision globale :
+- **Gérer les comptes recruteurs** — créer, modifier et supprimer des comptes utilisateurs recruteurs
+- **Consulter le dashboard global** — statistiques agrégées sur les candidats, les offres et les recruteurs de toute la plateforme
+- **Exporter les données globales** — export CSV et PDF de l'ensemble des données de la plateforme
+- Accès à un module d'administration dédié (`/admin/users`, `/admin/dashboard`, `/admin/reports`)
+
+> L'accès administrateur est déterminé par le champ `is_staff` du modèle Django User. Un seul écran de connexion est partagé ; la redirection vers l'interface admin est automatique selon le rôle.
+
+---
 
 ### ✅ Complètes
 
 #### 🔐 Authentification
 - [x] Inscription et connexion (email/mot de passe) avec JWT
 - [x] Connexion via Google OAuth2
+- [x] Connexion via LinkedIn OpenID Connect
 - [x] Logout avec blacklist token
 - [x] Page Paramètres connectée au backend (profil, mot de passe, notifications, 2FA UI)
 
@@ -163,6 +191,12 @@ TalentMatcher est une application web full-stack qui permet aux recruteurs RH de
 - [x] Graphiques (barres, camembert, barres horizontales)
 - [x] Export PDF via impression navigateur
 
+#### 🛡️ Administration
+- [x] Gestion des comptes recruteurs (créer, modifier les rôles, supprimer)
+- [x] Dashboard global avec KPI agrégés (candidats, offres, recruteurs)
+- [x] Export CSV et PDF des données globales de la plateforme
+- [x] Module admin dédié avec route protégée (`AdminRoute`)
+
 ### 🔄 Reste à faire
 
 | Fonctionnalité | Priorité |
@@ -198,8 +232,14 @@ TalentMatcher/                         ← Racine du projet
 │   │   │   ├── Reports.tsx            ✅ Graphiques + export PDF
 │   │   │   ├── Scoring.tsx            ✅ Configuration pondérations
 │   │   │   ├── Metrics.tsx            ⚠️  Imports à corriger
-│   │   │   └── Settings.tsx           ✅ Connectée backend
-│   │   └── routes.tsx                 # Routes React
+│   │   │   ├── Settings.tsx           ✅ Connectée backend
+│   │   │   └── admin/
+│   │   │       ├── AdminUsers.tsx     ✅ Gestion comptes recruteurs
+│   │   │       ├── AdminDashboard.tsx ✅ Dashboard global KPI
+│   │   │       └── AdminReports.tsx   ✅ Export CSV/PDF global
+│   │   └── routes/
+│   │       ├── routes.tsx             # Routes React
+│   │       └── AdminRoute.tsx         # Protection route admin (is_staff)
 │   └── api/
 │       └── axios.ts                   # Config Axios
 │
@@ -214,6 +254,7 @@ TalentMatcher/                         ← Racine du projet
     │   │   ├── models.py
     │   │   ├── serializers.py
     │   │   ├── views.py               # login, register, logout, profile
+    │   │   ├── admin_views.py         # CRUD comptes recruteurs (admin)
     │   │   ├── urls.py
     │   │   └── pipeline.py            # Social auth pipeline
     │   │
@@ -307,6 +348,9 @@ GROQ_API_KEY=gsk_xxxxxxxxxxxxxx
 GOOGLE_CLIENT_ID=xxxxxx.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=xxxxxx
 
+LINKEDIN_CLIENT_ID=xxxxxxxxxxxxxx
+LINKEDIN_CLIENT_SECRET=xxxxxxxxxxxxxx
+
 GITHUB_TOKEN=ghp_xxxxxxxxxxxxxx
 ```
 
@@ -372,6 +416,7 @@ python apps\candidates\import_csv.py
 | PUT | `/api/auth/notifications/` | Modifier les notifications |
 | PUT | `/api/auth/password/` | Changer le mot de passe |
 | GET | `/auth/login/google-oauth2/` | Connexion Google |
+| GET | `/auth/login/linkedin-oauth2/` | Connexion LinkedIn |
 
 ### Candidats
 | Méthode | Endpoint | Description |
@@ -406,6 +451,17 @@ python apps\candidates\import_csv.py
 | DELETE | `/api/jobs/<id>/delete/` | Supprimer une offre |
 | POST | `/api/jobs/<id>/match/` | Lancer le matching RAG |
 
+### Administration (réservé `is_staff`)
+| Méthode | Endpoint | Description |
+|---|---|---|
+| GET | `/api/admin/users/` | Liste des comptes recruteurs |
+| POST | `/api/admin/users/create/` | Créer un compte recruteur |
+| PUT | `/api/admin/users/<id>/` | Modifier un compte recruteur |
+| DELETE | `/api/admin/users/<id>/delete/` | Supprimer un compte recruteur |
+| GET | `/api/admin/dashboard/` | KPI globaux (candidats, offres, recruteurs) |
+| GET | `/api/admin/export/csv/` | Export CSV global |
+| GET | `/api/admin/export/pdf/` | Export PDF global |
+
 ---
 
 ## 📊 Étapes de développement
@@ -415,6 +471,7 @@ python apps\candidates\import_csv.py
 - Modèle User personnalisé (email comme identifiant)
 - APIs Login/Register avec JWT + blacklist token
 - Intégration Google OAuth2
+- Intégration LinkedIn OpenID Connect (via `social-auth-app-django`)
 - Connexion Frontend React ↔ Backend Django
 
 ### ✅ Étape 2 — Import candidats
@@ -449,7 +506,14 @@ python apps\candidates\import_csv.py
 - Rapports KPI avec graphiques et export PDF
 - Page Paramètres connectée backend (profil, mot de passe, notifications)
 
-### 🔄 Étape 7 — Améliorations en cours
+### ✅ Étape 7 — Module Administration
+- Gestion des comptes recruteurs (créer, modifier les rôles, supprimer)
+- Dashboard global avec KPI agrégés (candidats, offres, recruteurs)
+- Export CSV et PDF des données globales de la plateforme
+- Route protégée `AdminRoute` avec redirection automatique selon `is_staff`
+- Correction bug SQLite foreign key constraint lors de la suppression de recruteurs
+
+### 🔄 Étape 8 — Améliorations en cours
 - Correction imports `Metrics.tsx`
 - Photo profil depuis OCR (OpenCV Haar)
 - Chatbot RH conversationnel

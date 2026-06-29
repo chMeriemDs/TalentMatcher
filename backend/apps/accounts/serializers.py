@@ -35,6 +35,8 @@ class UserSerializer(serializers.ModelSerializer):
             'notif_candidats_selectionnes',
             'notif_questionnaires',
             'deux_facteurs',
+            'is_admin',
+            'created_at',
         ]
 
 
@@ -58,3 +60,19 @@ class NotificationsSerializer(serializers.ModelSerializer):
 class PasswordChangeSerializer(serializers.Serializer):
     ancien_password  = serializers.CharField(write_only=True)
     nouveau_password = serializers.CharField(write_only=True, min_length=6)
+    
+class AdminCreateUserSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, min_length=6)
+
+    class Meta:
+        model  = User
+        fields = ['id', 'name', 'email', 'company', 'password']
+
+    def create(self, validated_data):
+        password = validated_data.pop('password')
+        user = User(**validated_data)
+        user.set_password(password)   # hash du mot de passe
+        user.role = 'Recruteur RH'
+        user.is_staff = False
+        user.save()
+        return user

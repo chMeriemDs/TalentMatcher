@@ -2,7 +2,7 @@ import { Outlet, Link, useLocation, useNavigate } from "react-router";
 import {
   LayoutDashboard, Users, Briefcase, Search, ClipboardCheck,
   BarChart3, Settings, Upload, LogOut, BarChart2,
-  Sun, Moon, Bell, X
+  Sun, Moon, Bell, X, Shield, FileBarChart, UserCog
 } from "lucide-react";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { useAuth } from "../contexts/AuthContext";
@@ -11,17 +11,23 @@ import { useNotifications } from "../contexts/NotificationContext";
 import { useState, useRef, useEffect } from "react";
 
 const navItems = [
-  { icon: LayoutDashboard, label: "Dashboard",       path: "/" },
-  { icon: Users,           label: "Candidats",       path: "/candidats" },
-  { icon: Briefcase,       label: "Offres d'emploi", path: "/offres" },
-  { icon: Search,          label: "Recherche IA",    path: "/recherche" },
-  { icon: ClipboardCheck,  label: "Évaluations",     path: "/evaluations" },
-  { icon: BarChart3,       label: "Résultats Éval.", path: "/evaluations/resultats" },
-  { icon: Upload,          label: "Import",          path: "/import" },
-  { icon: BarChart3,       label: "Scoring",         path: "/scoring" },
-  { icon: BarChart3,       label: "Rapports",        path: "/rapports" },
-  { icon: Settings,        label: "Paramètres",      path: "/parametres" },
-  { icon: BarChart2,       label: "Métriques RAG",   path: "/metriques" },
+  { icon: LayoutDashboard, label: "Dashboard",       path: "/app" },
+  { icon: Users,           label: "Candidats",       path: "/app/candidats" },
+  { icon: Briefcase,       label: "Offres d'emploi", path: "/app/offres" },
+  { icon: Search,          label: "Recherche IA",    path: "/app/recherche" },
+  { icon: ClipboardCheck,  label: "Évaluations",     path: "/app/evaluations" },
+  { icon: BarChart3,       label: "Résultats Éval.", path: "/app/evaluations/resultats" },
+  { icon: Upload,          label: "Import",          path: "/app/import" },
+  { icon: BarChart3,       label: "Scoring",         path: "/app/scoring" },
+  { icon: BarChart3,       label: "Rapports",        path: "/app/rapports" },
+  { icon: Settings,        label: "Paramètres",      path: "/app/parametres" },
+  { icon: BarChart2,       label: "Métriques RAG",   path: "/app/metriques" },
+];
+
+const adminNavItems = [
+  { icon: UserCog,      label: "Utilisateurs",    path: "/app/admin/utilisateurs" },
+  { icon: Shield,       label: "Dashboard Admin", path: "/app/admin/dashboard" },
+  { icon: FileBarChart, label: "Rapports Admin",  path: "/app/admin/rapports" },
 ];
 
 export function Layout() {
@@ -75,6 +81,27 @@ export function Layout() {
               </Link>
             );
           })}
+          {user?.is_admin && (
+            <>
+              <div className="px-3 pt-4 pb-2 text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Administration
+              </div>
+              {adminNavItems.map((item) => {
+                const Icon = item.icon;
+                const isActive = location.pathname === item.path;
+                return (
+                  <Link key={item.path} to={item.path}
+                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg mb-1 transition-colors ${
+                      isActive ? "bg-indigo-600 text-white" : "text-slate-300 hover:bg-slate-700 hover:text-white"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    <span className="text-sm">{item.label}</span>
+                  </Link>
+                );
+              })}
+            </>
+          )}
         </nav>
 
         <div className="p-4 border-t border-slate-700">
@@ -173,7 +200,7 @@ export function Layout() {
 
                 {/* Footer */}
                 <div className="px-4 py-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                  <Link to="/parametres" onClick={() => setBellOpen(false)}
+                  <Link to="app/parametres" onClick={() => setBellOpen(false)}
                     className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline font-medium">
                     Gérer les préférences →
                   </Link>

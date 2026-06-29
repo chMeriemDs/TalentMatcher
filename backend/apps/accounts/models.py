@@ -24,8 +24,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     role       = models.CharField(max_length=50, default='Recruteur RH')
     is_active  = models.BooleanField(default=True)
     is_staff   = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-
+    created_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     # ── Nouveaux champs Settings ───────────────────────────
     poste                        = models.CharField(max_length=100, blank=True, default='Recruteur RH')
     notif_nouveaux_candidats     = models.BooleanField(default=True)
@@ -40,3 +39,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def __str__(self):
         return self.email
+    
+    @property
+    def is_admin(self):
+        return self.role == 'Admin'
