@@ -1,5 +1,6 @@
 from django.urls import path
 from . import views
+from .views import PasswordResetRequestView, PasswordResetConfirmView
 
 urlpatterns = [
     path('register/',        views.register_view),
@@ -10,6 +11,8 @@ urlpatterns = [
     path('profile/',         views.update_profile),        # ← nouveau
     path('notifications/',   views.update_notifications),  # ← nouveau
     path('password/',        views.change_password),       # ← nouveau
+    path('password-reset/',         PasswordResetRequestView.as_view(), name='password_reset_request'),
+    path('password-reset/confirm/', PasswordResetConfirmView.as_view(), name='password_reset_confirm'),
     path('admin/users/',                      views.admin_list_users),
     path('admin/users/create/',               views.admin_create_user),
     path('admin/users/<int:user_id>/delete/', views.admin_delete_user),

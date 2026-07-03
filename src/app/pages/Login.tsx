@@ -109,9 +109,9 @@ export function Login() {
                 <label htmlFor="password" className="block text-sm font-medium text-slate-700">
                   Mot de passe
                 </label>
-                <button type="button" className="text-sm text-indigo-600 hover:text-indigo-700">
-                  Mot de passe oublié?
-                </button>
+               <Link to="/forgot-password" className="text-purple-600 text-sm">
+                 Mot de passe oublié?
+               </Link>
               </div>
               <div className="relative">
                 <input

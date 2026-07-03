@@ -76,3 +76,44 @@ class AdminCreateUserSerializer(serializers.ModelSerializer):
         user.is_staff = False
         user.save()
         return user
+    
+# ============================================================
+# À AJOUTER dans backend/apps/accounts/serializers.py
+# (colle ce bloc à la fin du fichier, avec les autres imports en haut si besoin)
+# ============================================================
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
+from rest_framework import serializers
+
+User = get_user_model()
+token_generator = PasswordResetTokenGenerator()
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+    def validate_email(self, value):
+        # On ne révèle jamais si l'email existe ou non (sécurité anti-énumération)
+        return value
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(min_length=8, write_only=True)
+
+    def validate(self, attrs):
+        try:
+            uid = force_str(urlsafe_base64_decode(attrs['uid']))
+            user = User.objects.get(pk=uid)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            raise serializers.ValidationError({'uid': "Lien de réinitialisation invalide."})
+
+        if not token_generator.check_token(user, attrs['token']):
+            raise serializers.ValidationError({'token': "Ce lien a expiré ou est invalide."})
+
+        attrs['user'] = user
+        return attrs

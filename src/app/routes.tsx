@@ -21,12 +21,15 @@ import { AdminUsers } from "./pages/AdminUsers";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import { AdminReports } from "./pages/AdminReports";
 import Landing from "./pages/Landing";
-
+import { ForgotPassword } from "./pages/ForgotPassword";
+import { ResetPassword } from "./pages/ResetPassword";
 export const router = createBrowserRouter([
   // Pages publiques
   { path: "/",              element: <Landing /> },
   { path: "/login",         Component: Login },
   { path: "/register",      Component: Register },
+  { path: "/forgot-password", Component: ForgotPassword },
+  { path: "/reset-password",  Component: ResetPassword },
   { path: "/auth/callback", element: <AuthCallback /> },
 
   // Pages protégées sous /app

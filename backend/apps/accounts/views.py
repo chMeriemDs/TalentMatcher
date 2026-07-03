@@ -497,3 +497,92 @@ def update_user_role(request, user_id):
         'is_admin': user.is_admin,
     })
 
+# ============================================================
+# À AJOUTER dans backend/apps/accounts/views.py
+# (colle ce bloc à la fin du fichier)
+# ============================================================
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.tokens import PasswordResetTokenGenerator
+from django.core.mail import send_mail
+from django.conf import settings
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
+from rest_framework import status
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .serializers import PasswordResetRequestSerializer, PasswordResetConfirmSerializer
+
+User = get_user_model()
+token_generator = PasswordResetTokenGenerator()
+
+
+
+class PasswordResetRequestView(APIView):
+    permission_classes = [AllowAny]
+ 
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data['email']
+ 
+        try:
+            user = User.objects.get(email__iexact=email)
+        except User.DoesNotExist:
+            user = None
+ 
+        if user is not None:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = token_generator.make_token(user)
+            reset_link = f"{settings.FRONTEND_URL}/reset-password?uid={uid}&token={token}"
+ 
+            send_mail(
+                subject="Réinitialisation de votre mot de passe TalentMatcher",
+                message=(
+                    f"Bonjour,\n\n"
+                    f"Vous avez demandé la réinitialisation de votre mot de passe.\n"
+                    f"Cliquez sur ce lien pour choisir un nouveau mot de passe :\n{reset_link}\n\n"
+                    f"Si vous n'êtes pas à l'origine de cette demande, ignorez cet email."
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[email],
+                fail_silently=False,
+            )
+        else:
+            # Aucun compte trouvé -> on envoie quand même un email informatif
+            send_mail(
+                subject="Demande de réinitialisation - TalentMatcher",
+                message=(
+                    f"Bonjour,\n\n"
+                    f"Une demande de réinitialisation de mot de passe a été faite avec cette adresse email, "
+                    f"mais aucun compte TalentMatcher n'y est associé.\n\n"
+                    f"Si vous pensez qu'il s'agit d'une erreur, vérifiez l'adresse utilisée lors de votre inscription."
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[email],
+                fail_silently=False,
+            )
+ 
+        return Response(
+            {"message": "Un email a été envoyé à l'adresse indiquée."},
+            status=status.HTTP_200_OK,
+        )
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = serializer.validated_data['user']
+        new_password = serializer.validated_data['new_password']
+
+        user.set_password(new_password)
+        user.save()
+
+        return Response(
+            {"message": "Mot de passe réinitialisé avec succès."},
+            status=status.HTTP_200_OK,
+        )
