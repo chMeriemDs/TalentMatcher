@@ -748,7 +748,7 @@ export function Evaluations() {
                       </p>
                       <p className="text-xs text-slate-500">Score technique</p>
                       <Link
-                        to={`/candidats/${selected.id}`}
+                        to={`/app/candidats/${selected.id}`}
                         className="text-xs text-indigo-500 hover:underline mt-1 block"
                       >
                         Voir profil complet →

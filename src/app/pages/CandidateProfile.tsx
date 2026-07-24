@@ -196,7 +196,7 @@ export function CandidateProfile() {
       <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700/60 px-8 py-4 sticky top-0 z-10">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" onClick={() => navigate("/candidats")}>
+            <Button variant="ghost" size="sm" onClick={() => navigate("/app/candidats")}>
               <ArrowLeft className="w-4 h-4 mr-1" />Retour
             </Button>
             <div>

@@ -184,7 +184,7 @@ export function EvaluationsList() {
             </p>
           </div>
           <Link
-            to="/evaluations"
+            to="/app/evaluations"
             className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-sm font-medium rounded-lg hover:bg-indigo-700 transition-colors"
           >
             <Star className="w-4 h-4" />
@@ -411,7 +411,7 @@ export function EvaluationsList() {
                     {/* Actions */}
                     <div className="flex-shrink-0 flex flex-col items-end gap-2">
                       <Link
-                        to={`/candidats/${c.id}`}
+                        to={`/app/candidats/${c.id}`}
                         className="flex items-center gap-1 text-xs text-indigo-600 hover:text-indigo-800 font-medium transition-colors"
                       >
                         Voir profil

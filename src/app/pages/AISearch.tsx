@@ -16,12 +16,7 @@ const POSTE_LABELS: Record<string, string> = {
   default:            "Profil par défaut",
 };
 
-const examplePrompts = [
-  "Stagiaire PFE développeur Python avec Django",
-  "Data Scientist expert Machine Learning et TensorFlow",
-  "Ingénieur Full Stack React Node.js senior",
-  "Développeur mobile Flutter 2 ans expérience",
-];
+
 
 interface Candidat {
   id: string;
@@ -86,7 +81,7 @@ function ScoreBar({ label, value, color }: { label: string; value: number; color
 export function AISearch() {
   const [messages, setMessages]           = useState<Message[]>([{
     role: "ai",
-    text: "Bonjour ! Je suis votre assistant RAG de recrutement. Je combine FAISS, MongoDB et Groq LLM avec les pondérations RH configurées dans la page Scoring.",
+    text: "Bonjour ! Je suis votre assistant RAG de recrutement.",
   }]);
   const [input, setInput]                 = useState("");
   const [loading, setLoading]             = useState(false);
@@ -272,19 +267,7 @@ export function AISearch() {
 
           <Card className="flex-1 flex flex-col overflow-hidden">
             <CardContent className="flex-1 overflow-y-auto p-4 space-y-4">
-              {messages.length === 1 && (
-                <div className="mb-2">
-                  <p className="text-xs text-slate-500 mb-2 font-medium uppercase tracking-wide">Exemples</p>
-                  <div className="flex flex-wrap gap-2">
-                    {examplePrompts.map(p => (
-                      <button key={p} onClick={() => setInput(p)}
-                        className="text-xs bg-indigo-50 text-indigo-700 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition-colors border border-indigo-100">
-                        {p}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
+       
 
               {messages.map((msg, i) => (
                 <div key={i} className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
@@ -428,7 +411,7 @@ export function AISearch() {
                     <Badge key={s} variant="outline" className="text-xs">{s}</Badge>
                   ))}
                 </div>
-                <Link to={`/candidats/${selectedCandidat.id}`}
+                <Link to={`/app/candidats/${selectedCandidat.id}`}
                   className="flex items-center gap-1 text-xs text-indigo-600 hover:underline">
                   Voir profil complet <ExternalLink className="w-3 h-3" />
                 </Link>

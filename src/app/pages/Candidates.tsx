@@ -153,7 +153,7 @@ export function Candidates() {
             </p>
           </div>
           <Button asChild className="bg-indigo-600 hover:bg-indigo-700">
-            <Link to="/import">+ Ajouter un candidat</Link>
+              <Link to="/app/import">+ Ajouter un candidat</Link>
           </Button>
         </div>
       </div>
@@ -303,7 +303,7 @@ export function Candidates() {
                     {/* Actions */}
                     <div className="flex gap-2">
                       <Button asChild variant="outline" className="flex-1" size="sm">
-                        <Link to={`/candidats/${candidate.id}`}>
+                        <Link to={`/app/candidats/${candidate.id}`}>
                           <Eye className="w-4 h-4 mr-1" />
                           Voir profil
                         </Link>

@@ -55,14 +55,61 @@ def _get_headers():
 
 
 def _api_get(url: str) -> dict | None:
+    """
+    Appelle l'API GitHub et retourne le JSON, ou None si la ressource
+    n'existe vraiment pas (404).
+    Lève une RuntimeError explicite pour toute autre erreur
+    (rate limit 403, erreur réseau, timeout, etc.) afin de ne jamais
+    confondre "introuvable" avec "erreur d'accès".
+    """
     try:
         resp = requests.get(url, headers=_get_headers(), timeout=10)
-        if resp.status_code in [404, 403]:
-            return None
-        resp.raise_for_status()
-        return resp.json()
-    except Exception:
+    except requests.exceptions.Timeout:
+        raise RuntimeError("Délai d'attente dépassé lors de l'appel à l'API GitHub.")
+    except requests.exceptions.ConnectionError:
+        raise RuntimeError("Impossible de contacter l'API GitHub (problème réseau).")
+    except requests.exceptions.RequestException as e:
+        raise RuntimeError(f"Erreur lors de l'appel à l'API GitHub : {e}")
+
+    if resp.status_code == 404:
         return None
+
+    if resp.status_code == 403:
+        remaining = resp.headers.get("X-RateLimit-Remaining")
+        reset_ts = resp.headers.get("X-RateLimit-Reset")
+        if remaining == "0":
+            reset_str = ""
+            if reset_ts:
+                try:
+                    reset_time = datetime.fromtimestamp(int(reset_ts))
+                    reset_str = f" (réinitialisation à {reset_time.strftime('%H:%M:%S')})"
+                except (ValueError, OSError):
+                    pass
+            raise RuntimeError(
+                "Limite de requêtes GitHub atteinte (rate limit)."
+                f"{reset_str} Configurez un GITHUB_TOKEN valide dans settings.py "
+                "pour passer de 60 à 5000 requêtes/heure."
+            )
+        raise RuntimeError(
+            "Accès refusé par l'API GitHub (403). Vérifiez la validité "
+            "de votre GITHUB_TOKEN."
+        )
+
+    if resp.status_code == 401:
+        raise RuntimeError(
+            "Authentification refusée par GitHub (401). "
+            "Votre GITHUB_TOKEN est invalide ou expiré."
+        )
+
+    try:
+        resp.raise_for_status()
+    except requests.exceptions.HTTPError as e:
+        raise RuntimeError(f"Erreur API GitHub ({resp.status_code}) : {e}")
+
+    try:
+        return resp.json()
+    except ValueError:
+        raise RuntimeError("Réponse invalide (JSON illisible) reçue de l'API GitHub.")
 
 
 def _detect_niveau(text: str) -> str:
@@ -127,20 +174,17 @@ def scrape_github_profile(url: str) -> dict:
     if not username:
         raise ValueError("URL GitHub invalide. Format attendu : https://github.com/username")
 
-    # ── 1. Profil utilisateur ─────────────────────────────
     user = _api_get(f"https://api.github.com/users/{username}")
-    if not user:
+    if user is None:
         raise ValueError(f"Profil GitHub '{username}' introuvable")
 
     if user.get("type") == "Organization":
         raise ValueError("Ce profil est une organisation, pas un utilisateur")
 
-    # ── 2. Repos publics ──────────────────────────────────
     repos = _api_get(
         f"https://api.github.com/users/{username}/repos?per_page=100&sort=updated"
     ) or []
 
-    # ── 3. Analyse des repos ──────────────────────────────
     lang_counter = Counter()
     all_topics   = []
     total_stars  = 0
@@ -160,17 +204,14 @@ def scrape_github_profile(url: str) -> dict:
 
     competences = [lang for lang, _ in lang_counter.most_common(10)]
 
-    # ── 4. Texte libre ────────────────────────────────────
     bio      = user.get("bio") or ""
     location = user.get("location") or ""
     company  = user.get("company") or ""
     corpus   = f"{bio} {location} {company} {' '.join(repo_descs)} {' '.join(all_topics)}"
 
-    # ── 5. Expérience ─────────────────────────────────────
     created_at        = datetime.strptime(user["created_at"], "%Y-%m-%dT%H:%M:%SZ")
     experience_annees = (datetime.now() - created_at).days // 365
 
-    # ── 6. Détections ─────────────────────────────────────
     etablissement = _detect_etablissement(corpus) or _detect_etablissement(company)
     niveau        = _detect_niveau(corpus)
     soft_skills   = _detect_soft_skills(corpus, all_topics)
@@ -179,13 +220,11 @@ def scrape_github_profile(url: str) -> dict:
     langue_anglais  = _score_langue(corpus, "anglais")
     langue_arabe    = _score_langue(corpus, "arabe")
 
-    # ── 7. Nom / Prénom ───────────────────────────────────
     full_name = (user.get("name") or "").strip()
     parts     = full_name.split()
     prenom    = parts[0] if parts else username
     nom       = " ".join(parts[1:]) if len(parts) > 1 else ""
 
-    # ── 8. Score global ───────────────────────────────────
     score = _compute_score(
         stars       = total_stars,
         repos       = user.get("public_repos", 0),

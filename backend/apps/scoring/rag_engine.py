@@ -162,7 +162,7 @@ def compute_weighted_score(candidate: dict, weights: dict) -> float:
     score += weights.get('competences', 3) * min(1.0, nb_comp / 10)
 
     exp = candidate.get('experience_annees', 0)
-    score += weights.get('experience', 3) * min(1.0, exp / 10)
+    score += weights.get('experience', 3) * min(1.0, exp / 5)
 
     etab = candidate.get('etablissement', 'Inconnu')
     etab_score = 0 if etab in ['Inconnu', '', None] else 1.0
@@ -227,11 +227,18 @@ Champs disponibles :
 - niveau: "Master", "Ingénieur", "Licence", "Doctorat", "Baccalauréat", "Inconnu"
 - etablissement: string (nom école/université)
 - experience_annees: integer
-- langue_francais: integer 0-3
+- langue_francais: integer 0-3 (0=aucun, 1=Débutant, 2=Professionnel, 3=Natif/Courant)
 - langue_anglais: integer 0-3
 - langue_arabe: integer 0-3
 - soft_skills: liste de strings
 - score_global: integer 0-100
+
+RÈGLES IMPORTANTES :
+- Utilise $all quand PLUSIEURS compétences sont TOUTES requises (ex: "Web Scraping et GenAI" → les deux obligatoires).
+- Utilise $in seulement quand UNE SEULE compétence parmi plusieurs est acceptable.
+- Pour les langues, la valeur maximale est 3 (jamais 4 ou plus) : $gte: 3 = natif/courant exigé, $gte: 2 = professionnel ou plus.
+- Combine TOUS les critères mentionnés dans la phrase (école + compétences + langue + soft skills), pas seulement le premier.
+- Utilise $regex avec $options: "i" pour etablissement (recherche insensible à la casse).
 
 Réponds UNIQUEMENT avec un JSON valide représentant la query MongoDB.
 Si aucun filtre précis n'est mentionné, retourne {}.
@@ -239,9 +246,8 @@ Si aucun filtre précis n'est mentionné, retourne {}.
 Exemples :
 - "Développeur Python senior" → {"competences": {"$in": ["Python"]}, "experience_annees": {"$gte": 3}}
 - "Stagiaire ENSI anglophone" → {"etablissement": {"$regex": "ENSI", "$options": "i"}, "langue_anglais": {"$gte": 2}}
-- "Stagiaire PFE ESSAI Web Scraping créatif" → {"etablissement": {"$regex": "ESSAI", "$options": "i"}, "competences": {"$in": ["Web Scraping"]}, "soft_skills": {"$in": ["Créativité"]}}
+- "Stagiaire PFE ESSAI Web Scraping et GenAI, créatif, français courant" → {"etablissement": {"$regex": "ESSAI", "$options": "i"}, "competences": {"$all": ["Web Scraping", "GenAI"]}, "langue_francais": {"$gte": 3}, "soft_skills": {"$in": ["Créativité"]}}
 """
-
 
 def generate_mongo_query(query: str) -> dict:
     """LLM génère une query MongoDB — cahier des charges 5.3 étape 8."""

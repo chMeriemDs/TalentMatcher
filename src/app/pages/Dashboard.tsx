@@ -217,7 +217,7 @@ export function Dashboard() {
                             <Badge variant="outline" className="text-xs">{candidate.source || '—'}</Badge>
                           </td>
                           <td className="py-3">
-                            <Link to={`/candidats/${candidate.id}`} className="text-xs text-indigo-600 hover:underline">
+                            <Link to={`/app/candidats/${candidate.id}`} className="text-xs text-indigo-600 hover:underline">
                               Voir profil
                             </Link>
                           </td>

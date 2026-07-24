@@ -333,7 +333,7 @@ export function ImportCandidates() {
                               <Button
                                 variant="outline" size="sm"
                                 className="dark:border-slate-600 dark:text-slate-300"
-                                onClick={() => navigate(`/candidats/${record.candidate_id}`)}
+                                onClick={() => navigate(`/app/candidats/${record.candidate_id}`)}
                               >
                                 Voir le profil
                               </Button>
